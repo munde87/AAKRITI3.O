@@ -52,4 +52,7 @@ const doctorSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+doctorSchema.index({ name: 1 });
+doctorSchema.index({ status: 1, createdAt: -1 });
+
 module.exports = mongoose.model("Doctor", doctorSchema);

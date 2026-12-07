@@ -15,10 +15,6 @@ const generateToken = (id, role) => {
 // ================= REGISTER DOCTOR =================
 const registerDoctor = async (req, res) => {
   try {
-    console.log("BODY:", req.body);
-    console.log("FILE:", req.file);
-    console.log("uploadToCloudinary type:", typeof uploadToCloudinary);
-
     const {
       name,
       email,
@@ -50,12 +46,10 @@ const registerDoctor = async (req, res) => {
       });
     }
 
-    const certificateUrl = await uploadToCloudinary(
-      req.file.path,
-      "doctor_certificates"
-    );
-
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const [certificateUrl, hashedPassword] = await Promise.all([
+      uploadToCloudinary(req.file.path, "doctor_certificates"),
+      bcrypt.hash(password, 10),
+    ]);
 
     const doctor = await Doctor.create({
       name,
@@ -103,7 +97,9 @@ const loginDoctor = async (req, res) => {
     const escapedName = name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const doctor = await Doctor.findOne({
       name: { $regex: new RegExp("^" + escapedName + "$", "i") },
-    });
+    })
+      .select("name email password speciality profilePhoto status canLogin")
+      .lean();
 
     if (!doctor) {
       return res.status(400).json({
@@ -168,7 +164,7 @@ const loginAdmin = async (req, res) => {
       });
     }
 
-    const admin = await Admin.findOne({ email });
+    const admin = await Admin.findOne({ email }).select("email password").lean();
 
     if (!admin) {
       return res.status(400).json({

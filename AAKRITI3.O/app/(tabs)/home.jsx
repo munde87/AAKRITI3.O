@@ -25,6 +25,8 @@ import { setAppLanguage } from "../../i18n";
 import { useAuth } from "../../context/AuthContext";
 import { COLORS } from "../../constants/colors";
 import AppHeader from "../../components/AppHeader";
+import ARViewer from "../../components/ARViewer";
+import { DEFAULT_AR_TARGETS } from "../../constants/arTargets";
 
 const { width } = Dimensions.get("window");
 const CARD_BACKGROUND = "#FFFFFF";
@@ -104,29 +106,27 @@ const DISEASE_SECTIONS = [
         location: "Wrist Bone",
         type: "Distal Radius Fracture",
         description:
-          "A Colles fracture is a common break of the distal radius bone in the forearm, typically occurring about one inch from the wrist joint after falling onto an outstretched hand. It classically produces a characteristic dorsal angulation and displacement of the wrist, requiring prompt radiographic evaluation to assess alignment and joint involvement.",
+          "A Colles Fracture is a medical condition that requires immediate attention. This condition affects the fracture in wrist area and can be identified through advanced imaging techniques.",
         prevention:
-          "Wear supportive wrist guards during high-risk sports such as skating, cycling, or snowboarding, and maintain strong bone mineral density with calcium and vitamin D. Older adults can significantly lower fall risk by wearing non-slip footwear, improving home lighting, and removing loose rugs or tripping hazards.",
-        tips:
-          "Immediately immobilize the wrist using a padded splint or sling, keep the injured hand elevated above heart level, and apply a wrapped ice pack to reduce swelling. Avoid attempting to straighten the wrist yourself, and seek orthopedic evaluation with X-ray imaging within 24 hours for proper reduction and casting.",
+          "Use protective gear during sports. Strengthen wrist muscles. Avoid falls by using proper footwear.",
+        tips: "Apply ice immediately. Immobilize the wrist. Seek medical attention within 24 hours.",
       },
       {
         id: "tibial",
-        title: "Tibial Plateau",
+        title: "Distal Femoral Fracture",
         subtitle: "Fracture in knee",
         image:
           "https://res.cloudinary.com/dk2novgh2/image/upload/v1774185680/Anterior_oeekrs.jpg",
         wireframe:
           "https://res.cloudinary.com/dk2novgh2/image/upload/v1774185681/anteriorwireframe_siiubu.jpg",
         category: "Fractures",
-        location: "Knee",
-        type: "Tibial Plateau Fracture",
+        location: "Thigh Bone (Femur)",
+        type: "Distal Femoral Fracture",
         description:
-          "A tibial plateau fracture is an intra-articular break involving the upper weight-bearing surface of the shinbone at the knee joint, usually caused by high-energy compression trauma. Because it directly affects articular cartilage, ligaments, and menisci, even minor displacement can lead to joint instability or post-traumatic arthritis.",
+          "A Distal Femoral Fracture is a serious injury involving a break in the lower part of the femur near the knee joint. It can be caused by high-impact trauma, falls, or weakened bones and can be identified through X-rays and advanced imaging techniques.",
         prevention:
-          "Wear protective knee gear during contact sports, skiing, and motorcycling, and build balanced quadriceps and hamstring strength to stabilize the knee joint under load. Practicing safe landing mechanics during jumping sports and maintaining healthy bone density also help protect the knee from axial impact.",
-        tips:
-          "Avoid bearing any weight on the injured leg and keep the knee immobilized in a hinged brace or splint while applying cold packs to control swelling. Promptly obtain X-ray or CT imaging to evaluate joint surface depression, as surgical fixation is often required to restore smooth knee motion.",
+          "Use protective gear during high-risk activities. Strengthen leg and core muscles. Maintain good bone health and use proper footwear to reduce the risk of falls.",
+        tips: "Avoid putting weight on the injured leg. Immobilize the leg and apply ice to reduce swelling. Seek immediate medical attention for proper evaluation and treatment.",
       },
       {
         id: "calvic",
@@ -135,34 +135,32 @@ const DISEASE_SECTIONS = [
         image:
           "https://res.cloudinary.com/dk2novgh2/image/upload/v1774185684/calvic_oqvr5f.png",
         wireframe:
-          "https://res.cloudinary.com/dk2novgh2/image/upload/v1774185681/Abdominalwireframe_jwtunq.jpg",
+          "https://res.cloudinary.com/dk2novgh2/image/upload/v1786190403/1bb905c2-d323-4a17-8630-19074f8ce6b4_lyh1pv.jpg",
         category: "Fractures",
-        location: "Collarbone",
+        location: "Collarbone (Clavicle)",
         type: "Clavicle Fracture",
         description:
-          "A clavicle fracture is a break in the collarbone, the S-shaped bone connecting the sternum to the shoulder blade that supports arm motion and protects underlying blood vessels. Most breaks occur in the middle third of the shaft after a direct shoulder blow or fall, causing sharp pain, swelling, and shoulder drooping.",
+          "A Clavicle Fracture is a common injury involving a break in the collarbone. It can occur due to falls, sports injuries, or direct impact to the shoulder and can be identified through X-rays and other imaging techniques.",
         prevention:
-          "Wear properly fitted shoulder pads in contact sports like football, hockey, and rugby, and use protective gear when cycling or skateboarding. Strengthening the shoulder girdle and upper-back muscles while practicing safe falling techniques also reduces direct impact to the collarbone.",
-        tips:
-          "Support the affected arm in a comfortable broad arm sling or brace, apply ice packs during the first 48 hours, and avoid lifting the arm above shoulder height. Follow up with repeat X-rays over the 6 to 8 week recovery period before resuming heavy lifting or contact sports.",
+          "Use protective gear during sports and high-risk activities. Improve balance and coordination to prevent falls. Maintain good bone health through proper nutrition and regular exercise.",
+        tips: "Support and immobilize the injured arm. Apply ice to reduce pain and swelling. Avoid moving or lifting with the affected arm and seek medical attention for proper evaluation.",
       },
       {
         id: "femur",
-        title: "Femur Fracture",
-        subtitle: "Fracture in thigh bone",
+        title: "Tibial Fracture",
+        subtitle: "Fracture in lower leg bone",
         image:
-          "https://res.cloudinary.com/dk2novgh2/image/upload/v1774185684/femur_vezju8.png",
+          "https://res.cloudinary.com/dk2novgh2/image/upload/v1786176838/WhatsApp_Image_2026-08-08_at_13.33.46_hmh6f4.jpg",
         wireframe:
           "https://res.cloudinary.com/dk2novgh2/image/upload/v1774185705/thighwireframe_yqw3tz.jpg",
         category: "Fractures",
-        location: "Thigh Bone",
-        type: "Femoral Fracture",
+        location: "Shin Bone (Tibia)",
+        type: "Tibial Fracture",
         description:
-          "A femur fracture is a break in the longest and strongest thigh bone in the human body, typically resulting from high-energy road accidents or severe falls in older adults. Because the femur is surrounded by large muscle groups and major blood vessels, fractures can cause significant internal bleeding and visible limb deformity.",
+          "A Tibial Fracture is a break in the shin bone, which is the main weight-bearing bone of the lower leg. It can result from falls, sports injuries, or high-impact trauma and can be diagnosed through X-rays and advanced imaging techniques.",
         prevention:
-          "Maintain strong bone health through regular weight-bearing exercise, adequate dietary calcium and vitamin D, and early osteoporosis screening for at-risk adults. Practicing road safety, always wearing seatbelts, and keeping home floors free of clutter also lower the risk of severe falls.",
-        tips:
-          "Do not attempt to move the patient or straighten the injured leg, as sharp bone fragments can damage surrounding muscles, nerves, or the femoral artery. Call emergency medical services immediately, keep the patient warm and still, and monitor for signs of shock until surgical stabilization.",
+          "Use appropriate protective equipment during sports. Strengthen leg muscles and maintain good bone health. Wear proper footwear and take precautions to prevent falls and high-impact injuries.",
+        tips: "Do not put weight on the injured leg. Keep the leg immobilized and apply ice to reduce swelling. Seek immediate medical attention, especially if there is severe pain, deformity, or difficulty moving the leg.",
       },
     ],
   },
@@ -184,11 +182,9 @@ const DISEASE_SECTIONS = [
         location: "Brain",
         type: "Ischemic Stroke",
         description:
-          "An ischemic brain stroke occurs when a blood clot blocks blood flow to a region of the brain, depriving neurons of the oxygen and glucose needed to survive. Within minutes, affected brain tissue begins to suffer irreversible injury, making rapid MRI or CT imaging critical to guide emergency clot-busting therapy.",
-        prevention:
-          "Monitor and control systemic blood pressure, manage diabetes and cholesterol levels with routine medical checkups, and avoid smoking or excess alcohol. Adopting a heart-healthy diet rich in leafy vegetables, whole grains, and omega-3 fatty acids also reduces arterial plaque buildup.",
-        tips:
-          "Remember the FAST warning signs—Face drooping, Arm weakness, Speech difficulty, and Time to call emergency services—and note the exact time symptoms began. Do not give food, water, or oral pills while awaiting help, and ensure immediate transport to a stroke-ready hospital.",
+          "A brain stroke occurs when blood supply to part of the brain is cut off.",
+        prevention: "Control blood pressure. Avoid smoking. Regular exercise.",
+        tips: "FAST: Face drooping, Arm weakness, Speech difficulty, Time to call emergency.",
       },
       {
         id: "spinal",
@@ -202,11 +198,9 @@ const DISEASE_SECTIONS = [
         location: "Spine",
         type: "Spinal Stenosis",
         description:
-          "Spinal stenosis is the progressive narrowing of the spinal canal or neural openings, which places mechanical pressure on the spinal cord and exiting nerve roots. It most commonly develops in the lumbar or cervical spine due to disc bulging or joint thickening, causing radiating pain, numbness, or leg cramping.",
-        prevention:
-          "Perform regular low-impact exercise such as swimming, walking, and core-strengthening routines while maintaining a healthy weight to reduce pressure on spinal discs. Using ergonomic seating, practicing good posture, and avoiding smoking also help slow degenerative narrowing of the spine.",
-        tips:
-          "Begin with conservative care including targeted physical therapy, gentle stretching, and lumbar support during prolonged desk work to relieve nerve compression. Discuss anti-inflammatory pain management with your specialist, and seek urgent care if limb weakness or numbness worsens.",
+          "Spinal stenosis is the narrowing of spaces within the spine, which can put pressure on nerves.",
+        prevention: "Regular exercise. Maintain healthy weight. Good posture.",
+        tips: "Physical therapy and pain management are primary treatments.",
       },
       {
         id: "brain_tumor",
@@ -220,11 +214,9 @@ const DISEASE_SECTIONS = [
         location: "Brain",
         type: "Glioblastoma",
         description:
-          "A brain tumor is an abnormal growth of cells within the brain tissue or surrounding meninges that can be either benign or malignant. As the mass expands inside the rigid skull, it elevates intracranial pressure and causes persistent headaches, seizures, vision changes, or focal weakness.",
-        prevention:
-          "Minimize unnecessary exposure to ionizing radiation around the head and neck, and follow strict workplace safety protocols around industrial chemicals. Individuals with hereditary tumor syndromes should undergo periodic neurological screening while maintaining balanced nutrition and regular checkups.",
-        tips:
-          "Early detection significantly improves surgical and oncological treatment planning, with contrast-enhanced MRI serving as the gold standard for tumor mapping. Report new-onset seizures, worsening morning headaches, or unexplained vision and balance changes to a neurologist promptly.",
+          "A brain tumor is an abnormal growth of cells in the brain.",
+        prevention: "Regular screening for high-risk individuals.",
+        tips: "Early detection is key. MRI is gold standard.",
       },
       {
         id: "lung_tumor",
@@ -238,11 +230,9 @@ const DISEASE_SECTIONS = [
         location: "Lung",
         type: "Pulmonary Tumor",
         description:
-          "A lung tumor is an abnormal mass of tissue arising in the bronchial airways or lung parenchyma, with non-small cell lung cancer being the most common malignant form. Early-stage lesions may cause no symptoms, whereas larger growths lead to a persistent cough, chest pain, or shortness of breath.",
-        prevention:
-          "Avoid cigarette smoking, vaping, and secondhand smoke exposure, and test your home for radon gas while ensuring good indoor ventilation. Wearing certified respiratory masks around workplace dust or chemical fumes and eating an antioxidant-rich diet also protect lung health.",
-        tips:
-          "Annual low-dose CT screening is recommended for high-risk individuals with a history of heavy smoking to detect nodules before symptoms appear. Consult a pulmonologist promptly for any cough lasting over three weeks, blood-tinged sputum, or unexplained weight loss.",
+          "Lung tumors can be primary or secondary. Non-small cell lung cancer is most common.",
+        prevention: "Avoid smoking. Reduce exposure to radon.",
+        tips: "Annual CT screening recommended for high-risk individuals.",
       },
     ],
   },
@@ -417,6 +407,7 @@ export default function HomeScreen() {
   const [activeFilter, setActiveFilter] = useState("All");
   const [menuVisible, setMenuVisible] = useState(false);
   const [langVisible, setLangVisible] = useState(false);
+  const [arScannerVisible, setArScannerVisible] = useState(false);
   const flatListRef = useRef(null);
 
   useEffect(() => {
@@ -474,6 +465,21 @@ export default function HomeScreen() {
 
       {/* Header */}
       <AppHeader onMenuPress={() => setMenuVisible(true)} />
+
+      {/* 3D AR Scanner Modal */}
+      <Modal
+        visible={arScannerVisible}
+        animationType="slide"
+        presentationStyle="fullScreen"
+        statusBarTranslucent
+        onRequestClose={() => setArScannerVisible(false)}
+      >
+        <ARViewer
+          targets={DEFAULT_AR_TARGETS}
+          modelName="AR 3D Scanner"
+          onClose={() => setArScannerVisible(false)}
+        />
+      </Modal>
 
       {/* Drawer Menu Modal */}
       <Modal
@@ -620,7 +626,10 @@ export default function HomeScreen() {
                     />
                   ),
                   label: t("scanner3d"),
-                  action: () => setMenuVisible(false),
+                  action: () => {
+                    setMenuVisible(false);
+                    setArScannerVisible(true);
+                  },
                 },
               ].map((item, i) => (
                 <TouchableOpacity

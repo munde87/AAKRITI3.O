@@ -28,10 +28,13 @@ import * as FileSystem from "expo-file-system/legacy";
 import { COLORS } from "../../constants/colors";
 import { BASE_URL } from "../../constants/api";
 import AppHeader from "../../components/AppHeader";
+import ARViewer from "../../components/ARViewer";
+import { DEFAULT_AR_TARGETS } from "../../constants/arTargets";
 
 export default function ProfileScreen() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [langVisible, setLangVisible] = useState(false);
+  const [arScannerVisible, setArScannerVisible] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const { doctor, token, logout, updateDoctor } = useAuth();
@@ -176,6 +179,20 @@ export default function ProfileScreen() {
         onAvatarPress={handlePhotoChange}
       />
 
+      <Modal
+        visible={arScannerVisible}
+        animationType="slide"
+        presentationStyle="fullScreen"
+        statusBarTranslucent
+        onRequestClose={() => setArScannerVisible(false)}
+      >
+        <ARViewer
+          targets={DEFAULT_AR_TARGETS}
+          modelName="AR 3D Scanner"
+          onClose={() => setArScannerVisible(false)}
+        />
+      </Modal>
+
       {/* Drawer Menu Modal */}
       <Modal
         visible={menuVisible}
@@ -311,7 +328,10 @@ export default function ProfileScreen() {
                     />
                   ),
                   label: t("scanner3d"),
-                  action: () => setMenuVisible(false),
+                  action: () => {
+                    setMenuVisible(false);
+                    setArScannerVisible(true);
+                  },
                 },
               ].map((item, i) => (
                 <TouchableOpacity

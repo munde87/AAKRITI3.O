@@ -8,7 +8,7 @@ const getAllDoctors = async (req, res) => {
   try {
     const { status } = req.query; // ?status=pending
     const filter = status ? { status } : {};
-    const doctors = await Doctor.find(filter).select("-password").sort({ createdAt: -1 });
+    const doctors = await Doctor.find(filter).select("-password").sort({ createdAt: -1 }).lean();
     res.json({ count: doctors.length, doctors });
   } catch (error) {
     res.status(500).json({ message: "Server error", error: error.message });
@@ -20,7 +20,7 @@ const getAllDoctors = async (req, res) => {
 // @access  Admin
 const getDoctorById = async (req, res) => {
   try {
-    const doctor = await Doctor.findById(req.params.id).select("-password");
+    const doctor = await Doctor.findById(req.params.id).select("-password").lean();
     if (!doctor) return res.status(404).json({ message: "Doctor not found" });
     res.json(doctor);
   } catch (error) {
@@ -44,12 +44,10 @@ const acceptDoctor = async (req, res) => {
     doctor.canLogin = true;
     await doctor.save();
 
-    // Send email (non-blocking for approval status)
-    try {
-      await sendAcceptanceEmail(doctor.email, doctor.name);
-    } catch (emailErr) {
+    // Send email in background so response is instant
+    sendAcceptanceEmail(doctor.email, doctor.name).catch((emailErr) => {
       console.warn("Acceptance email failed:", emailErr.message);
-    }
+    });
 
     res.json({ message: `Dr. ${doctor.name} has been accepted successfully.`, doctor });
   } catch (error) {
@@ -73,12 +71,10 @@ const rejectDoctor = async (req, res) => {
     doctor.canLogin = false;
     await doctor.save();
 
-    // Send email (non-blocking for rejection status)
-    try {
-      await sendRejectionEmail(doctor.email, doctor.name);
-    } catch (emailErr) {
+    // Send email in background so response is instant
+    sendRejectionEmail(doctor.email, doctor.name).catch((emailErr) => {
       console.warn("Rejection email failed:", emailErr.message);
-    }
+    });
 
     res.json({ message: `Dr. ${doctor.name} has been rejected.`, doctor });
   } catch (error) {

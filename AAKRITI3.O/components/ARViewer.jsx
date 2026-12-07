@@ -18,7 +18,12 @@ export const DEFAULT_AR_MARKER_URL =
 export const DEFAULT_AR_MODEL_URL =
   "https://res.cloudinary.com/dfp6ybsp3/image/upload/v1775281202/Hand_qlc7ma.glb";
 
-export function buildMindARHtml(markerUrl, modelUrl) {
+export function buildMindARHtml(markerUrl, modelUrl, targets = null) {
+  const targetList =
+    Array.isArray(targets) && targets.length > 0
+      ? targets
+      : [{ title: '3D Model', markerUrl, modelUrl }];
+  const targetsJson = JSON.stringify(targetList);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -76,8 +81,7 @@ export function buildMindARHtml(markerUrl, modelUrl) {
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { MindARThree } from 'mindar-image-three';
 
-    const MARKER_URL = '${markerUrl}';
-    const MODEL_URL = '${modelUrl}';
+    const TARGETS = ${targetsJson};
 
     const postToRN = (payload) => {
       try {
@@ -87,42 +91,44 @@ export function buildMindARHtml(markerUrl, modelUrl) {
 
     let mindarThree = null;
     let handPivot = null;
-    let handModel = null;
+    const pivots = [];
     let userScaleMult = 1.0;
     let autoRotate = false;
     const baseRot = new THREE.Euler(Math.PI / 2, 0, Math.PI / 2);
     const basePos = new THREE.Vector3(0, 0, 0.16);
-    let baseScale = 1;
 
-    async function compileMarkerToMindBlob(url) {
+    async function compileMarkersToMindBlob(targetList) {
       postToRN({ type: 'status', phase: 'compiling', message: 'Preparing AR Marker...' });
       const { Compiler } = await import('https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js');
 
-      const img = await new Promise((resolve, reject) => {
-        const image = new Image();
-        image.crossOrigin = 'anonymous';
-        image.onload = () => resolve(image);
-        image.onerror = () => reject(new Error('Failed to load marker image'));
-        image.src = url;
-      });
+      const maxDim = targetList.length > 1 ? 384 : 640;
+      const resizedImages = await Promise.all(
+        targetList.map(async (target) => {
+          const img = await new Promise((resolve, reject) => {
+            const image = new Image();
+            image.crossOrigin = 'anonymous';
+            image.onload = () => resolve(image);
+            image.onerror = () => reject(new Error('Failed to load marker image: ' + (target.title || target.markerUrl)));
+            image.src = target.markerUrl;
+          });
 
-      // Downscale slightly for fast mobile compilation while preserving natural features
-      const maxDim = 640;
-      const ratio = Math.min(1, maxDim / Math.max(img.width, img.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.width * ratio);
-      canvas.height = Math.round(img.height * ratio);
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const ratio = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * ratio);
+          canvas.height = Math.round(img.height * ratio);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-      const resizedImg = await new Promise((resolve) => {
-        const out = new Image();
-        out.onload = () => resolve(out);
-        out.src = canvas.toDataURL('image/jpeg', 0.92);
-      });
+          return new Promise((resolve) => {
+            const out = new Image();
+            out.onload = () => resolve(out);
+            out.src = canvas.toDataURL('image/jpeg', 0.9);
+          });
+        })
+      );
 
       const compiler = new Compiler();
-      await compiler.compileImageTargets([resizedImg], (progress) => {
+      await compiler.compileImageTargets(resizedImages, (progress) => {
         postToRN({ type: 'compile_progress', progress: Math.round(progress) });
       });
 
@@ -133,7 +139,7 @@ export function buildMindARHtml(markerUrl, modelUrl) {
 
     async function startAR() {
       try {
-        const mindBlobUrl = await compileMarkerToMindBlob(MARKER_URL);
+        const mindBlobUrl = await compileMarkersToMindBlob(TARGETS);
 
         mindarThree = new MindARThree({
           container: document.querySelector('#ar-container'),
@@ -164,58 +170,64 @@ export function buildMindARHtml(markerUrl, modelUrl) {
         dirLight.position.set(1.5, 3, 2.5);
         scene.add(dirLight);
 
-        const anchor = mindarThree.addAnchor(0);
-        anchor.group.visible = false;
-
-        anchor.onTargetFound = () => {
-          anchor.group.visible = true;
-          postToRN({ type: 'target_found' });
-        };
-
-        anchor.onTargetLost = () => {
-          anchor.group.visible = false;
-          postToRN({ type: 'target_lost' });
-        };
-
-        // Load GLB 3D Model
-        postToRN({ type: 'status', phase: 'loading_model', message: 'Loading 3D Model...' });
         const loader = new GLTFLoader();
-        loader.load(
-          MODEL_URL,
-          (gltf) => {
-            handModel = gltf.scene;
+        let loadedCount = 0;
 
-            const box = new THREE.Box3().setFromObject(handModel);
-            const center = box.getCenter(new THREE.Vector3());
-            const size = box.getSize(new THREE.Vector3());
-            const maxAxis = Math.max(size.x, size.y, size.z) || 1;
+        TARGETS.forEach((target, idx) => {
+          const anchor = mindarThree.addAnchor(idx);
+          anchor.group.visible = false;
 
-            // Larger, natural scale within the MindAR marker plane
-            const targetScale = 1.45 / maxAxis;
-            baseScale = targetScale;
+          anchor.onTargetFound = () => {
+            anchor.group.visible = true;
+            if (pivots[idx]) {
+              handPivot = pivots[idx];
+            }
+            postToRN({ type: 'target_found', title: target.title || '' });
+          };
 
-            handPivot = new THREE.Group();
-            handModel.scale.setScalar(targetScale);
-            // Center geometry at (0, 0, 0) inside pivot so rotation happens around the hand's center
-            handModel.position.set(
-              -center.x * targetScale,
-              -center.y * targetScale,
-              -center.z * targetScale
-            );
-            handPivot.add(handModel);
+          anchor.onTargetLost = () => {
+            anchor.group.visible = false;
+            postToRN({ type: 'target_lost' });
+          };
 
-            // Lay horizontally across the marker image (along the X axis)
-            handPivot.rotation.copy(baseRot);
-            handPivot.position.copy(basePos);
+          loader.load(
+            target.modelUrl,
+            (gltf) => {
+              const model = gltf.scene;
+              const box = new THREE.Box3().setFromObject(model);
+              const center = box.getCenter(new THREE.Vector3());
+              const size = box.getSize(new THREE.Vector3());
+              const maxAxis = Math.max(size.x, size.y, size.z) || 1;
+              const targetScale = 1.45 / maxAxis;
 
-            anchor.group.add(handPivot);
-            postToRN({ type: 'model_loaded' });
-          },
-          undefined,
-          (err) => {
-            postToRN({ type: 'error', message: 'Failed to load 3D model: ' + (err?.message || 'Network error') });
-          }
-        );
+              const pivot = new THREE.Group();
+              model.scale.setScalar(targetScale);
+              model.position.set(
+                -center.x * targetScale,
+                -center.y * targetScale,
+                -center.z * targetScale
+              );
+              pivot.add(model);
+              pivot.rotation.copy(baseRot);
+              pivot.position.copy(basePos);
+
+              anchor.group.add(pivot);
+              pivots[idx] = pivot;
+              if (!handPivot) handPivot = pivot;
+
+              loadedCount += 1;
+              if (loadedCount === 1) {
+                postToRN({ type: 'model_loaded' });
+              }
+            },
+            undefined,
+            (err) => {
+              if (TARGETS.length === 1) {
+                postToRN({ type: 'error', message: 'Failed to load 3D model: ' + (err?.message || 'Network error') });
+              }
+            }
+          );
+        });
 
         await mindarThree.start();
         postToRN({ type: 'ar_started' });
@@ -357,20 +369,22 @@ export function buildMindARHtml(markerUrl, modelUrl) {
 export default function ARViewer({
   markerUrl = DEFAULT_AR_MARKER_URL,
   modelUrl = DEFAULT_AR_MODEL_URL,
-  modelName = "3D Hand Model",
+  modelName = "3D Model",
+  targets = null,
   onClose,
 }) {
   const [permission, requestPermission] = useCameraPermissions();
   const [arReady, setArReady] = useState(false);
   const [modelLoaded, setModelLoaded] = useState(false);
   const [targetFound, setTargetFound] = useState(false);
+  const [detectedTitle, setDetectedTitle] = useState("");
   const [compileProgress, setCompileProgress] = useState(0);
   const [errorMsg, setErrorMsg] = useState(null);
   const webViewRef = useRef(null);
 
   const html = useMemo(
-    () => buildMindARHtml(markerUrl, modelUrl),
-    [markerUrl, modelUrl]
+    () => buildMindARHtml(markerUrl, modelUrl, targets),
+    [markerUrl, modelUrl, targets]
   );
 
   const sendCmd = (cmd) => {
@@ -435,8 +449,14 @@ export default function ARViewer({
             if (msg.type === "compile_progress") setCompileProgress(msg.progress);
             if (msg.type === "model_loaded") setModelLoaded(true);
             if (msg.type === "ar_started") setArReady(true);
-            if (msg.type === "target_found") setTargetFound(true);
-            if (msg.type === "target_lost") setTargetFound(false);
+            if (msg.type === "target_found") {
+              setTargetFound(true);
+              if (msg.title) setDetectedTitle(msg.title);
+            }
+            if (msg.type === "target_lost") {
+              setTargetFound(false);
+              setDetectedTitle("");
+            }
             if (msg.type === "error") setErrorMsg(msg.message);
           } catch { }
         }}
@@ -452,7 +472,11 @@ export default function ARViewer({
             ]}
           />
           <Text style={styles.statusText}>
-            {targetFound ? "Marker Detected" : "Searching for Marker"}
+            {targetFound
+              ? detectedTitle
+                ? `Detected: ${detectedTitle}`
+                : "Marker Detected"
+              : "Searching for Marker"}
           </Text>
         </View>
 

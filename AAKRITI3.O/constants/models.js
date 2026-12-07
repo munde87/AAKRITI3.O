@@ -1,8 +1,8 @@
 export const DISEASE_MODELS = {
   colles: 'https://res.cloudinary.com/dk2novgh2/image/upload/v1774185232/colles-3d_ko2bqm.glb',
   calvic: 'https://res.cloudinary.com/dk2novgh2/image/upload/v1774185233/calvic_gpq4w0.glb',
-  femur: 'https://res.cloudinary.com/dk2novgh2/image/upload/v1774185222/Anterior_xag9fr.glb',
-  tibial: 'https://res.cloudinary.com/dk2novgh2/image/upload/v1774185240/RibFracture_qvfiaa.glb',
+  femur: 'https://res.cloudinary.com/dk2novgh2/image/upload/v1774185240/RibFracture_qvfiaa.glb',
+  tibial: 'https://res.cloudinary.com/dk2novgh2/image/upload/v1774185222/Anterior_xag9fr.glb',
   spine: 'https://res.cloudinary.com/dk2novgh2/image/upload/v1774185240/spine_s6a5pa.glb',
   spinal: 'https://res.cloudinary.com/dk2novgh2/image/upload/v1774185239/Spinalstenosis_k7tojc.glb',
   brain_stroke: 'https://res.cloudinary.com/dk2novgh2/image/upload/v1774185223/brainstock_gz3k1l.glb',

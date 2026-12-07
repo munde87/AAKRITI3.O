@@ -47,53 +47,67 @@ const onRefresh = () => {
   const msgText = text || input;
   if (!msgText.trim()) return;
 
-  if (!GROQ_API_KEY || GROQ_API_KEY === 'your_groq_api_key') {
-    setMessages(prev => [
-      ...prev,
-      {
-        id: Date.now().toString(),
-        role: 'assistant',
-        text: '⚠️ Groq API key is not configured. Please set EXPO_PUBLIC_GROQ_API_KEY in AAKRITI3.O/.env.',
-      },
-    ]);
-    return;
-  }
-
   const userMsg = { id: Date.now().toString(), role: 'user', text: msgText };
   const newMessages = [...messages, userMsg];
   setMessages(newMessages);
   setInput('');
   setLoading(true);
 
+  const chatPayload = [
+    { role: 'system', content: SYSTEM_PROMPT },
+    ...newMessages.map(m => ({
+      role: m.role === 'assistant' ? 'assistant' : 'user',
+      content: m.text
+    }))
+  ];
+
+  const hasGroqKey = GROQ_API_KEY && GROQ_API_KEY !== 'your_groq_api_key';
+
   try {
-    const response = await fetch(
-      'https://api.groq.com/openai/v1/chat/completions',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${GROQ_API_KEY}`,
-        },
-        body: JSON.stringify({
-          model: 'llama-3.1-8b-instant',
-          messages: [
-            { role: 'system', content: SYSTEM_PROMPT },
-            ...newMessages.map(m => ({
-              role: m.role === 'assistant' ? 'assistant' : 'user',
-              content: m.text
-            }))
-          ],
-          temperature: 0.7,
-          max_tokens: 1024,
-        }),
+    let aiText = '';
+
+    if (hasGroqKey) {
+      const response = await fetch(
+        'https://api.groq.com/openai/v1/chat/completions',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${GROQ_API_KEY}`,
+          },
+          body: JSON.stringify({
+            model: 'llama-3.1-8b-instant',
+            messages: chatPayload,
+            temperature: 0.7,
+            max_tokens: 1024,
+          }),
+        }
+      );
+
+      const data = await response.json();
+      if (!data.error && data.choices?.[0]?.message?.content) {
+        aiText = data.choices[0].message.content;
       }
-    );
+    }
 
-    const data = await response.json();
-    if (data.error) throw new Error(data.error.message);
+    if (!aiText) {
+      const freeResponse = await fetch('https://text.pollinations.ai/openai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'openai',
+          messages: chatPayload,
+        }),
+      });
 
-    const aiText = data.choices?.[0]?.message?.content
-      || 'Sorry, could not process that.';
+      if (!freeResponse.ok) {
+        throw new Error(`AI service unavailable (${freeResponse.status})`);
+      }
+
+      const freeData = await freeResponse.json();
+      if (freeData.error) throw new Error(freeData.error.message || 'AI error');
+      aiText = freeData.choices?.[0]?.message?.content || 'Sorry, could not process that.';
+    }
 
     setMessages(prev => [
       ...prev,

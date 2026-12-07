@@ -6,7 +6,7 @@ const { uploadToCloudinary } = require("../config/cloudinary");
 // @access  Doctor (protected)
 const getProfile = async (req, res) => {
   try {
-    const doctor = await Doctor.findById(req.doctor._id).select("-password");
+    const doctor = await Doctor.findById(req.doctor._id).select("-password").lean();
     res.json(doctor);
   } catch (error) {
     res.status(500).json({ message: "Server error" });

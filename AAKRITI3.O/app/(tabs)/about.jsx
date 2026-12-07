@@ -18,6 +18,8 @@ import { setAppLanguage } from "../../i18n";
 import { useAuth } from "../../context/AuthContext";
 import { COLORS } from "../../constants/colors";
 import AppHeader from "../../components/AppHeader";
+import ARViewer from "../../components/ARViewer";
+import { DEFAULT_AR_TARGETS } from "../../constants/arTargets";
 
 const FEATURES = [
   {
@@ -123,6 +125,7 @@ export default function AboutScreen() {
   const [selectedFeature, setSelectedFeature] = useState(null);
   const [menuVisible, setMenuVisible] = useState(false);
   const [langVisible, setLangVisible] = useState(false);
+  const [arScannerVisible, setArScannerVisible] = useState(false);
 
   const initials = (doctor?.name || "DR")
     .split(" ")
@@ -142,6 +145,20 @@ export default function AboutScreen() {
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.primaryLight} />
 
       <AppHeader onMenuPress={() => setMenuVisible(true)} />
+
+      <Modal
+        visible={arScannerVisible}
+        animationType="slide"
+        presentationStyle="fullScreen"
+        statusBarTranslucent
+        onRequestClose={() => setArScannerVisible(false)}
+      >
+        <ARViewer
+          targets={DEFAULT_AR_TARGETS}
+          modelName="AR 3D Scanner"
+          onClose={() => setArScannerVisible(false)}
+        />
+      </Modal>
 
       {/* Drawer Menu Modal */}
       <Modal
@@ -278,7 +295,10 @@ export default function AboutScreen() {
                     />
                   ),
                   label: t("scanner3d"),
-                  action: () => setMenuVisible(false),
+                  action: () => {
+                    setMenuVisible(false);
+                    setArScannerVisible(true);
+                  },
                 },
               ].map((item, i) => (
                 <TouchableOpacity

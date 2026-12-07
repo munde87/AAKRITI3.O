@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AAkriti Marker-Based AR</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    #ar-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #ar-container video {
+      position: fixed !important;
+      margin: 0 !important;
+      max-width: none !important;
+      max-height: none !important;
+      z-index: 1 !important;
+    }
+
+    #ar-container canvas {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      background: transparent !important;
+      z-index: 2 !important;
+    }
+
+    .hud-top {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #f59e0b;
+    }
+
+    .status-dot.detected {
+      background: #22c55e;
+    }
+
+    .scan-guide {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    .scan-guide.hidden {
+      display: none;
+    }
+
+    .reticle {
+      width: 220px;
+      height: 220px;
+      position: relative;
+    }
+
+    .corner {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border-color: #0f61cc;
+      border-style: solid;
+      border-width: 0;
+    }
+
+    .tl {
+      top: 0;
+      left: 0;
+      border-top-width: 4px;
+      border-left-width: 4px;
+      border-top-left-radius: 8px;
+    }
+
+    .tr {
+      top: 0;
+      right: 0;
+      border-top-width: 4px;
+      border-right-width: 4px;
+      border-top-right-radius: 8px;
+    }
+
+    .bl {
+      bottom: 0;
+      left: 0;
+      border-bottom-width: 4px;
+      border-left-width: 4px;
+      border-bottom-left-radius: 8px;
+    }
+
+    .br {
+      bottom: 0;
+      right: 0;
+      border-bottom-width: 4px;
+      border-right-width: 4px;
+      border-bottom-right-radius: 8px;
+    }
+
+    .scan-text {
+      background: rgba(0, 0, 0, 0.68);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 12px;
+    }
+
+    .hud-bottom {
+      position: fixed;
+      bottom: 24px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+    }
+
+    .recenter-btn {
+      background: rgba(188, 145, 145, 0.72);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 12px 22px;
+      border-radius: 24px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .loading-screen {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 12, 24, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 30;
+      color: #fff;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .loading-screen.hidden {
+      display: none;
+    }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 3px solid rgba(255, 255, 255, 0.15);
+      border-top-color: #1E9E74;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+        "mindar-image-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
+      }
+    }
+  </script>
+</head>
+
+<body>
+  <div id="ar-container"></div>
+
+  <div class="hud-top">
+    <div class="status-pill">
+      <span id="status-dot" class="status-dot"></span>
+      <span id="status-text">Searching for Marker</span>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <button id="recenter-btn" class="recenter-btn">Reset / Recenter</button>
+  </div>
+
+  <div id="loading-screen" class="loading-screen">
+    <div class="spinner"></div>
+    <div id="loading-text">Initializing AR Tracking...</div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { MindARThree } from 'mindar-image-three';
+
+    const MARKER_URL = 'https://res.cloudinary.com/dfp6ybsp3/image/upload/v1775114409/collos_w4hweo.jpg';
+    const MODEL_URL = 'https://res.cloudinary.com/dfp6ybsp3/image/upload/v1775281202/Hand_qlc7ma.glb';
+
+    const statusDot = document.getElementById('status-dot');
+    const statusText = document.getElementById('status-text');
+    const scanGuide = document.getElementById('scan-guide');
+    const loadingScreen = document.getElementById('loading-screen');
+    const loadingText = document.getElementById('loading-text');
+    const recenterBtn = document.getElementById('recenter-btn');
+
+    let handModel = null;
+    let baseTransform = null;
+
+    async function compileMarker(url) {
+      const { Compiler } = await import('https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js');
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.crossOrigin = 'anonymous';
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('Failed to load marker image.'));
+        image.src = url;
+      });
+
+      const maxDim = 640;
+      const ratio = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * ratio);
+      canvas.height = Math.round(img.height * ratio);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      const resized = await new Promise((resolve) => {
+        const out = new Image();
+        out.onload = () => resolve(out);
+        out.src = canvas.toDataURL('image/jpeg', 0.92);
+      });
+
+      const compiler = new Compiler();
+      await compiler.compileImageTargets([resized], (progress) => {
+        loadingText.textContent = `Preparing AR Marker... ${Math.round(progress)}%`;
+      });
+
+      const buffer = await compiler.exportData();
+      return URL.createObjectURL(new Blob([buffer], { type: 'application/octet-stream' }));
+    }
+
+    async function init() {
+      try {
+        const mindBlobUrl = await compileMarker(MARKER_URL);
+
+        const mindarThree = new MindARThree({
+          container: document.getElementById('ar-container'),
+          imageTargetSrc: mindBlobUrl,
+          maxTrack: 1,
+          uiLoading: 'no',
+          uiScanning: 'no',
+          uiError: 'no',
+          filterMinCF: 0.01,
+          filterBeta: 0.01,
+          warmupTolerance: 2,
+          missTolerance: 6,
+        });
+
+        const { renderer, scene, camera } = mindarThree;
+        renderer.setClearColor(0x000000, 0);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+        scene.add(new THREE.AmbientLight(0xffffff, 1.0));
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.1));
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.8);
+        dirLight.position.set(1.5, 3, 2.5);
+        scene.add(dirLight);
+
+        const anchor = mindarThree.addAnchor(0);
+        anchor.group.visible = false;
+
+        anchor.onTargetFound = () => {
+          anchor.group.visible = true;
+          statusDot.classList.add('detected');
+          statusText.textContent = 'Marker Detected';
+          scanGuide.classList.add('hidden');
+        };
+
+        anchor.onTargetLost = () => {
+          anchor.group.visible = false;
+          statusDot.classList.remove('detected');
+          statusText.textContent = 'Searching for Marker';
+          scanGuide.classList.remove('hidden');
+        };
+
+        loadingText.textContent = 'Loading 3D Hand Model...';
+        const loader = new GLTFLoader();
+        loader.load(
+          MODEL_URL,
+          (gltf) => {
+            handModel = gltf.scene;
+            const box = new THREE.Box3().setFromObject(handModel);
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+            const maxAxis = Math.max(size.x, size.y, size.z) || 1;
+            const scale = 1.45 / maxAxis;
+
+            handModel.scale.setScalar(scale);
+            handModel.position.set(-center.x * scale, -center.y * scale, -center.z * scale + 0.16);
+            handModel.rotation.set(Math.PI / 2, 0, Math.PI / 2);
+
+            baseTransform = {
+              scale,
+              pos: handModel.position.clone(),
+              rot: handModel.rotation.clone(),
+            };
+
+            anchor.group.add(handModel);
+            loadingScreen.classList.add('hidden');
+            scanGuide.classList.remove('hidden');
+          },
+          undefined,
+          (err) => {
+            loadingText.textContent = 'Failed to load 3D model: ' + (err?.message || 'Network error');
+          }
+        );
+
+        await mindarThree.start();
+
+        const forceFullscreenMedia = () => {
+          const sw = window.innerWidth;
+          const sh = window.innerHeight;
+          const video = document.querySelector('#ar-container video');
+          if (video) {
+            const vw = video.videoWidth || 480;
+            const vh = video.videoHeight || 640;
+            const scale = Math.max(sw / vw, sh / vh);
+            const finalW = Math.ceil(vw * scale);
+            const finalH = Math.ceil(vh * scale);
+            const topPx = Math.round((sh - finalH) / 2) + 'px';
+            const leftPx = Math.round((sw - finalW) / 2) + 'px';
+            if (
+              video.style.width !== finalW + 'px' ||
+              video.style.height !== finalH + 'px' ||
+              video.style.top !== topPx
+            ) {
+              video.style.setProperty('position', 'fixed', 'important');
+              video.style.setProperty('width', finalW + 'px', 'important');
+              video.style.setProperty('height', finalH + 'px', 'important');
+              video.style.setProperty('top', topPx, 'important');
+              video.style.setProperty('left', leftPx, 'important');
+              video.style.setProperty('z-index', '1', 'important');
+            }
+          }
+          const canvas = document.querySelector('#ar-container canvas');
+          if (canvas) {
+            if (canvas.style.width !== sw + 'px' || canvas.style.height !== sh + 'px') {
+              canvas.style.setProperty('position', 'fixed', 'important');
+              canvas.style.setProperty('top', '0px', 'important');
+              canvas.style.setProperty('left', '0px', 'important');
+              canvas.style.setProperty('width', sw + 'px', 'important');
+              canvas.style.setProperty('height', sh + 'px', 'important');
+              canvas.style.setProperty('background', 'transparent', 'important');
+              canvas.style.setProperty('z-index', '2', 'important');
+            }
+          }
+        };
+        forceFullscreenMedia();
+        const containerNode = document.getElementById('ar-container');
+        const observer = new MutationObserver(forceFullscreenMedia);
+        observer.observe(containerNode, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+        if (mindarThree.video) {
+          mindarThree.video.addEventListener('loadedmetadata', forceFullscreenMedia);
+          mindarThree.video.addEventListener('playing', forceFullscreenMedia);
+        }
+        window.addEventListener('resize', forceFullscreenMedia);
+
+        renderer.setAnimationLoop(() => {
+          renderer.render(scene, camera);
+        });
+      } catch (err) {
+        loadingText.textContent = err?.message || 'Camera or AR initialization failed.';
+      }
+    }
+
+    recenterBtn.addEventListener('click', () => {
+      if (handModel && baseTransform) {
+        handModel.scale.setScalar(baseTransform.scale);
+        handModel.position.copy(baseTransform.pos);
+        handModel.rotation.copy(baseTransform.rot);
+      }
+    });
+
+    init();
+  </script>
+</body>
+
+</html>
